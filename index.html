@@ -1,0 +1,2193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SolarSizer - Solar Panel Calculator</title>
+    <link rel="icon" type="image/x-icon" href="SOL2.ico">
+
+    <style>
+        :root {
+            --dark-moss-green: #606c38;
+            --pakistan-green: #283618;
+            --cornsilk: #fefae0;
+            --earth-yellow: #dda15e;
+            --tigers-eye: #bc6c25;
+        }
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background-color: white;
+            min-height: 100vh;
+        }
+        #home-view {
+            display: block;
+        }
+        #calc-view {
+            display: none;
+        }
+
+        header {
+            background: #5a5f60;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .calc-header {
+            background-color: var(--pakistan-green);
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .hamburger {
+            position: fixed;
+            top: 1.25rem;
+            left: 0.75rem;
+            cursor: pointer;
+            z-index: 1001;
+        }
+        .hamburger span {
+            display: block;
+            width: 25px;
+            height: 3px;
+            background-color: black;
+            margin: 5px 0;
+        }
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: min(90vw, 320px);
+            height: 100vh;
+            background-color: var(--dark-moss-green);
+            color: white;
+            padding: 20px;
+            transform: translateX(-100%);
+            transition: transform 0.3s;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+        .sidebar.open {
+            transform: translateX(0);
+        }
+        .sidebar a {
+            display: block;
+            color: white;
+            text-decoration: none;
+            padding: 10px 0;
+        }
+        .progress-bar {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+        .progress-bar span {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background-color: #ccc;
+            display: inline-block;
+        }
+        .progress-bar span.active {
+            background-color: var(--tigers-eye);
+        }
+        .step-title {
+            margin-top: 2.5rem;
+            background-color: var(--earth-yellow);
+            border-radius: 10px;
+            text-align: center;
+            padding: 12px;
+            margin-bottom: 1.5rem;
+            color: white;
+            word-break: break-word;
+        }
+        .styled-btn {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 0.65rem 1.5rem;
+            cursor: pointer;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .styled-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .spinner {
+            border: 8px solid #f3f3f3;
+            border-top: 8px solid var(--tigers-eye);
+            border-radius: 50%;
+            width: 80px;
+            height: 80px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+        }
+        .logo span {
+            font-size: 24px;
+            font-weight: bold;
+        }
+        .start-button {
+            background-color: #5a5f60;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: background-color 0.2s ease;
+        }
+        .start-button:hover {
+            background-color: #737778;
+        }
+        .main-content {
+            position: relative;
+            padding: 0;
+            min-height: calc(100vh - 200px);
+            display: flex;
+            align-items: stretch;
+            overflow: hidden;
+        }
+        .hero {
+            position: relative;
+            width: 100%;
+        }
+        .hero-background {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            z-index: 0;
+        }
+        .hero-background video {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            min-width: 100%;
+            min-height: 100%;
+            width: auto;
+            height: auto;
+            transform: translate(-50%, -50%);
+            object-fit: cover;
+            pointer-events: none;
+        }
+
+        .hero-background iframe {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 100vw;
+            height: 56.25vw; /* proporción 16:9 */
+            min-height: 100%;
+            min-width: 100%;
+            transform: translate(-50%, -50%);
+            object-fit: cover;
+            pointer-events: none; /* evita que el iframe bloquee clics en botones */
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            padding: clamp(40px, 8vw, 120px);
+            min-height: calc(100vh - 200px);
+        }
+        .hero {
+            display: block;
+        }
+        .hero .card {
+            background: rgba(34, 139, 34, 0.75);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            max-width: 380px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(4px);
+        }
+        .hero .card p {
+            margin: 0;
+        }
+        .action-row {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            width: 100%;
+        }
+        table.responsive-table {
+            width: 100%;
+            max-width: 700px;
+            border-collapse: collapse;
+        }
+        table.responsive-table td,
+        table.responsive-table th {
+            padding: 8px;
+            border: 1px solid rgba(0,0,0,0.1);
+        }
+        #excel-summary-content table {
+            width: 100%;
+        }
+        .calc-body {
+            background-color: var(--cornsilk);
+            min-height: calc(100vh - 140px);
+            padding: clamp(16px, 2vw, 32px);
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            overflow-y: auto;
+        }
+
+        @media (max-width: 900px) {
+            .calc-header {
+                padding: 16px;
+            }
+            .calc-body {
+                min-height: auto;
+            }
+            .action-row {
+                justify-content: center;
+            }
+        }
+        @media (max-width: 600px) {
+            .hamburger {
+                top: 1rem;
+                left: 0.5rem;
+            }
+            .styled-btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+        footer {
+            background-color: var(--earth-yellow);
+            color: white;
+            padding: 12px;
+            text-align: center;
+            font-weight: 600;
+        }
+        .calc-footer {
+            background-color: var(--earth-yellow);
+            color: white;
+            padding: 10px;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        #windsurf-actions {
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 15px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            padding: 14px 18px;
+        }
+        #windsurf-link {
+            align-self: center;
+        }
+        #windsurf-actions table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--cornsilk);
+            color: var(--pakistan-green);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        #windsurf-actions td {
+            border: 1px solid var(--earth-yellow);
+            padding: 8px;
+        }
+        #windsurf-actions td:first-child {
+            font-weight: 600;
+            width: 55%;
+        }
+        #windsurf-actions input[type="number"] {
+            width: 100%;
+            padding: 6px 8px;
+            border-radius: 4px;
+            border: 1px solid var(--earth-yellow);
+            background: #fff;
+            color: var(--pakistan-green);
+        }
+        #windsurf-submit {
+            align-self: flex-start;
+        }
+        #windsurf-feedback {
+            display: none;
+            background: rgba(255, 255, 255, 0.9);
+            color: var(--pakistan-green);
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+        #weather-content {
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            text-align: left;
+        }
+        #weather-content h2 {
+            text-align: center;
+        }
+        #weather-content p {
+            max-width: 900px;
+            color: var(--pakistan-green);
+            font-size: 1rem;
+        }
+        .weather-dual-tables {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+            width: 100%;
+            max-width: 900px;
+        }
+        .weather-table {
+            flex: 1 1 280px;
+            background: rgba(255, 255, 255, 0.85);
+            border-radius: 10px;
+            padding: 16px 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .weather-table img {
+            display: block;
+            margin: 0 auto 12px;
+            max-width: 180px;
+            width: 100%;
+            object-fit: contain;
+        }
+        .weather-table h3 {
+            margin-top: 0;
+            text-align: center;
+            color: var(--tigers-eye);
+            font-size: 1.05rem;
+            margin-bottom: 12px;
+        }
+        .weather-table table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .weather-table td {
+            border: 1px solid var(--earth-yellow);
+            padding: 8px 10px;
+            color: var(--pakistan-green);
+        }
+        .weather-table td:first-child {
+            font-weight: 600;
+            width: 60%;
+        }
+        .weather-table input[type="number"] {
+            width: 100%;
+            padding: 6px 8px;
+            border-radius: 4px;
+            border: 1px solid var(--earth-yellow);
+            color: var(--pakistan-green);
+        }
+        .weather-table input[type="text"] {
+            width: 100%;
+            padding: 6px 8px;
+            border-radius: 4px;
+            border: 1px solid var(--earth-yellow);
+            color: var(--pakistan-green);
+        }
+        .weather-table input.input-error {
+            border-color: #ff6b6b;
+        }
+        .weather-actions {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            margin-top: 10px;
+        }
+        #component-summary {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 24px;
+            text-align: center;
+            padding: 30px 20px 60px;
+        }
+        #component-summary .summary-heading {
+            margin: 0;
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--pakistan-green);
+        }
+        #component-summary .summary-table-wrapper {
+            width: 100%;
+            max-width: 900px;
+            overflow-x: auto;
+        }
+        #component-summary-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: rgba(255, 255, 255, 0.92);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        #component-summary-table th,
+        #component-summary-table td {
+            border: 1px solid var(--earth-yellow);
+            padding: 10px 14px;
+            text-align: left;
+            color: var(--pakistan-green);
+        }
+        #component-summary-table th {
+            background: var(--earth-yellow);
+            color: #fff;
+            font-size: 0.95rem;
+            text-align: center;
+        }
+        #component-summary-table td:first-child {
+            font-weight: 600;
+            width: 50%;
+        }
+        #summary-print-btn {
+            min-width: 180px;
+        }
+        @page {
+            size: Letter portrait;
+            margin: 20mm;
+        }
+        @media print {
+            body {
+                background: #fff;
+            }
+            body * {
+                visibility: hidden;
+            }
+            #component-summary,
+            #component-summary * {
+                visibility: visible;
+            }
+            #component-summary {
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                margin: 0;
+                padding: 0;
+            }
+            #component-summary .summary-heading {
+                margin-bottom: 16px;
+            }
+            #component-summary .summary-table-wrapper {
+                max-width: none;
+            }
+            #summary-print-btn {
+                display: none !important;
+            }
+        }
+        #pairing-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+        #pairing-modal .modal-content {
+            background: var(--cornsilk);
+            border-radius: 14px;
+            padding: 28px 32px;
+            max-width: 640px;
+            width: 90%;
+            box-shadow: 0 12px 24px rgba(0,0,0,0.2);
+            color: var(--pakistan-green);
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+        #pairing-modal .modal-header {
+            text-align: center;
+            font-size: 1.4rem;
+            font-weight: 700;
+            padding: 12px;
+            border-radius: 10px;
+        }
+        #pairing-modal.success .modal-header {
+            background: rgba(76, 175, 80, 0.2);
+            border: 2px solid #4CAF50;
+        }
+        #pairing-modal.fail .modal-header {
+            background: rgba(255, 107, 107, 0.2);
+            border: 2px solid #FF6B6B;
+        }
+        .pairing-checklist {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .pairing-item {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+        }
+        .pairing-item span.status-icon {
+            font-size: 1.3rem;
+            line-height: 1;
+        }
+        .pairing-equation {
+            background: #fff;
+            border: 2px solid var(--earth-yellow);
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-family: 'Courier New', Courier, monospace;
+            color: var(--pakistan-green);
+        }
+        .pairing-equation strong {
+            font-weight: 700;
+        }
+        .pairing-inequality {
+            font-weight: 700;
+        }
+        .pairing-inequality.pass {
+            color: #2e7d32;
+        }
+        .pairing-inequality.fail {
+            color: #c62828;
+        }
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div id="home-view">
+        <header style="justify-content: space-between;"> <div class="logo">
+                <span>☀️ SolarSizer</span>
+            </div>
+            <button 
+                class="start-button" 
+                id="start-btn" 
+                style="
+                    background-color: var(--dark-moss-green); 
+                    color: var(--cornsilk); /* Recomendado: color de texto claro */
+                    margin-right: 20px; /* Separación del borde derecho */
+                "
+            >Let's get started</button>
+        </header>
+        
+        <div class="main-content">
+            <section class="hero">
+
+                    <div class="hero-background">
+                    <video src="SOLAR_2.mp4" autoplay muted loop playsinline></video>
+                    </div>
+
+                <div class="hero-content">
+                    <div class="card">
+                        <p>💡Este proyecto tiene como objetivo desarrollar una versión piloto que automatice el proceso de dimensionamiento de paneles solares y microinversores, garantizando el cumplimiento de las normas vigentes en materia de instalación y desconexión eléctrica.<br>
+                           <br>
+                            ⚙️SolarSizer es una herramienta piloto diseñada para automatizar el dimensionamiento de sistemas solares fotovoltaicos, optimizando el proceso de cálculo de energía y selección de componentes conforme a las normativas técnicas vigentes.    
+                        </p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <footer>V.0.0.1 (Beta) Derechos Reservados</footer>
+    </div>
+
+    <div id="calc-view">
+        <div class="hamburger" id="hamburger">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+        <div class="calc-header">
+            <div class="progress-bar">
+                <span class="active"></span>
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+        
+        <div class="sidebar" id="sidebar">
+            <div class="step-title">DIMENSIONAMIENTO DE LA ENERGIA DIARIA REQUERIDA A SUPLIR</div>
+            <div id="sidebar-summary-info" style="display: none; margin-top: 10px; color: white; font-size: 0.9em; line-height: 1.4;"></div>
+            <div id="step-guidance" style="display: none;">
+                <video id="step-video" width="100%" autoplay muted loop>
+                    <source src="PASO_1.mp4" type="video/mp4">
+                    Tu navegador no soporta el elemento de video.
+                </video>
+                <img id="step-image" src="EXCEL.png" alt="Resumen Excel" style="display: none; width: 100%; border-radius: 8px;">
+                <p id="step-legend" style="margin-top: 10px;">Paso 1: A continuación use la página de la NASA para poder seleccionar el lugar de la zona de instalación de los paneles fotovoltaicos.</p>
+                <div id="windsurf-actions">
+                    <button id="windsurf-link" class="styled-btn" type="button">Abrir WeatherSpark</button>
+                    <table>
+                        <tr>
+                            <td>Temp. Min</td>
+                            <td><input type="number" id="windsurf-temp-min" step="any" placeholder="Ej: -5.2"></td>
+                        </tr>
+                        <tr>
+                            <td>Temp. Max</td>
+                            <td><input type="number" id="windsurf-temp-max" step="any" placeholder="Ej: 28.4"></td>
+                        </tr>
+                    </table>
+                    <button id="windsurf-submit" class="styled-btn" type="button">Submit</button>
+                    <div id="windsurf-feedback">Datos guardados exitosamente.</div>
+                </div>
+                <div id="step-nav" style="display: flex; gap: 10px; justify-content: space-between; align-items: center;">
+                    <button id="step-back" class="styled-btn" disabled>Atrás</button>
+                    <div style="display: flex; gap: 10px;">
+                        <button id="step-next" class="styled-btn">Siguiente</button>
+                        <button id="step-finish" class="styled-btn" style="display: none;">Finalizar</button>
+                    </div>
+                </div>
+                <div id="step-upload" style="display: none; margin-top: 15px;">
+                    <input type="file" id="excel-file" accept=".csv,.xlsx,.xls" style="display: block; width: 100%;">
+                </div>
+            </div>
+            <div id="step1-form">
+                <p>Ingrese a continuación los valores de consumo eléctricos de los últimos 6 bimestres más recientes provenientes de su recibo de luz.</p>
+                <p>Nota: en caso de haber subsidio seleccionar la casilla de subsidio e ingresar el subsidio presente.</p>
+                <table id="input-table">
+                    <tr>
+                        <th>Bimestres</th>
+                        <th>Consumo (Kwh)</th>
+                    </tr>
+                    <tr>
+                        <td>Bimestre 1</td>
+                        <td><input type="number" id="b1" step="1" min="0"></td>
+                    </tr>
+                    <tr>
+                        <td>Bimestre 2</td>
+                        <td><input type="number" id="b2" step="1" min="0"></td>
+                    </tr>
+                    <tr>
+                        <td>Bimestre 3</td>
+                        <td><input type="number" id="b3" step="1" min="0"></td>
+                    </tr>
+                    <tr>
+                        <td>Bimestre 4</td>
+                        <td><input type="number" id="b4" step="1" min="0"></td>
+                    </tr>
+                    <tr>
+                        <td>Bimestre 5</td>
+                        <td><input type="number" id="b5" step="1" min="0"></td>
+                    </tr>
+                    <tr>
+                        <td>Bimestre 6</td>
+                        <td><input type="number" id="b6" step="1" min="0"></td>
+                    </tr>
+                </table>
+                <br>
+                <label><input type="checkbox" id="subsidy-check"> Aplica subsidio</label>
+                <input type="number" id="subsidy-input" step="1" min="0" disabled>
+                <br><br>
+                <button id="generate" class="styled-btn">Generar</button>
+            </div>
+            <div style="flex: 1;"></div>
+            <a href="#" id="home-link">Volver a Inicio</a>
+            <a href="#">Centro de ayuda</a>
+            <a href="#">Acerca del proyecto</a>
+        </div>
+        
+        <div class="calc-body" id="calc-body">
+            <div id="loading" style="display: none;">
+                <div class="spinner"></div>
+            </div>
+            <div id="results" style="display: none; text-align: center; position: relative;">
+                <div id="initial-image" style="display: block;">
+                    <img src="BOX.png" alt="Step 1 Image" style="display: block; margin: 0 auto; max-width: 20%;">
+                    <br>
+                </div>
+                <div id="chart-container" style="display: none;">
+                    <canvas id="chart" width="800" height="400" style="display: block; margin: 20px auto;"></canvas>
+                    <table id="summary-table" style="margin: 20px auto;">
+                        <tr>
+                            <td>Total anual (Kwh)</td>
+                            <td id="total-annual"></td>
+                        </tr>
+                        <tr>
+                            <td>Promedio diario (Kwh)</td>
+                            <td id="daily-average"></td>
+                        </tr>
+                    </table>
+                    <button id="next-btn-chart" class="styled-btn" style="position: absolute; bottom: -80px; right: 20px;">Siguiente</button>
+                </div>
+            </div>
+            <div id="step2-content" style="display: none; height: 100%; text-align: center;">
+                <iframe src="https://power.larc.nasa.gov/data-access-viewer" style="width: 100%; height: calc(100vh - 200px); border: none;"></iframe>
+                <div style="margin-top: 20px; display: flex; gap: 10px; justify-content: center;">
+                </div>
+            </div>
+            <div id="step3-content" style="display: none; text-align: center;">
+                <p>Paso 3: Próximo contenido aquí.</p>
+                <div style="margin-top: 20px; display: flex; gap: 10px; justify-content: center;">
+                    <button id="back2-btn" class="styled-btn">Atrás</button>
+                    <button id="next3-btn" class="styled-btn">Siguiente</button>
+                </div>
+            </div>
+
+            <div id="component-summary">
+                <h2 class="summary-heading">TABLA RESUMEN DATOS CALCULADOS</h2>
+                <div class="summary-table-wrapper">
+                    <table id="component-summary-table">
+                        <thead>
+                            <tr>
+                                <th>Dato</th>
+                                <th>Valor</th>
+                            </tr>
+                        </thead>
+                        <tbody id="component-summary-body"></tbody>
+                    </table>
+                </div>
+                <button id="summary-print-btn" class="styled-btn" type="button">IMPRIMIR</button>
+            </div>
+
+                <div id="excel-summary" style="display: none; text-align: center;">
+                <h2>Resumen del archivo Excel</h2>
+                <div id="excel-summary-content" style="margin-top: 20px;"></div>
+                <div style="max-width: 900px; margin: 30px auto;">
+                    <canvas id="excel-line-chart" style="display: block; width: 100%; height: 450px;"></canvas>
+                </div>
+                
+                <div style="
+                    display: flex;
+                    justify-content: flex-end;
+                    max-width: 900px;
+                    margin: 20px auto 60px; 
+                ">
+                    <button id="excel-next-btn" class="styled-btn" style="margin-right: -245px;">Siguiente</button>
+                </div>
+            </div>
+                <div id="weather-content" class="step-section" style="display: none;">
+                    <h2>Selección del Panel Fotovoltaico y micro inversor para 
+                        Emparejamiento</h2>
+                    
+                    <p style="margin: 1px 0;">Con los datos ingresados anteriormente en el paso 1, se tiene que la potencia requerida diaria a suplir es de: <strong id="weather-daily-energy">N/D</strong> kWh. Con lo anterior se estima que la potencia fotovoltaica que los paneles solares deberán suplir deberá ser alrededor de <strong id="weather-pv-power">N/D</strong> kW (tomando en cuenta el factor de Perdida de 0.77 asi como un factor de sobredimensionamiento de 1.2). Por lo anterior rellene a continuacion las dos tablas respectivas para evaluar la probabilidad de emparejamiento entre el panel solar y el micro inversor seleccionado.</p>
+
+                    <div class="weather-dual-tables">
+                        <div class="weather-table">
+                            <img src="PANEL.png" alt="Panel solar">
+                            <h3>DATOS DEL PANEL SOLAR / SECCIÓN DE (STC)</h3>
+                            <table>
+                                <tr>
+                                    <td>Potencia Maxima (Pmax)</td>
+                                    <td><input type="number" id="panel-input-1" step="any" placeholder="0.00"></td>
+                                </tr>
+                                <tr>
+                                    <td>Tension Punto Maximo Potencia (Vmpp)</td>
+                                    <td><input type="number" id="panel-input-2" step="any" placeholder="0.00"></td>
+                                </tr>
+                                <tr>
+                                    <td>Corriente Punto Maximo Potencia (Impp)</td>
+                                    <td><input type="number" id="panel-input-3" step="any" placeholder="0.00"></td>
+                                </tr>
+                                <tr>
+                                    <td>Tension Circuito Abierto (Voc)</td>
+                                    <td><input type="number" id="panel-input-4" step="any" placeholder="0.00"></td>
+                                </tr>
+                                <tr>
+                                    <td>Corriente Corto Circuito (Isc)</td>
+                                    <td><input type="number" id="panel-input-5" step="any" placeholder="0.00"></td>
+                                </tr>
+                                <tr>
+                                    <td>Coef.Temp.Voc</td>
+                                    <td><input type="number" id="panel-input-6" step="any" placeholder="0.00"></td>
+                                </tr>
+                                <tr>
+                                    <td>Coef.Temp.Pmax</td>
+                                    <td><input type="number" id="panel-input-7" step="any" placeholder="0.00"></td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="weather-table">
+                            <img src="MICRO.png" alt="Micro inversor">
+                            <h3>DATOS DEL MICRO INVERSOR / SECCIÓN DE (DC)</h3>
+                            <table>
+                                <tr>
+                                    <td>Potencia Comun Emparejamiento (W)</td>
+                                    <td><input type="text" id="micro-range-input" placeholder="400-600"></td>
+                                </tr>
+                                <tr>
+                                    <td>Entrada Tension Maxima (V)</td>
+                                    <td><input type="number" id="micro-input-2" step="any" placeholder="0.00"></td>
+                                </tr>
+                                <tr>
+                                    <td>Rango voltaje MPPT (V)</td>
+                                    <td><input type="text" id="micro-mppt-range" placeholder="16-60"></td>
+                                </tr>
+                                <tr>
+                                    <td>Entrada Corriente Maxima (A)</td>
+                                    <td><input type="number" id="micro-input-4" step="any" placeholder="0.00"></td>
+                                </tr>
+                                <tr>
+                                    <td>Entrada Corriente Corto Circuito Maxima (A)</td>
+                                    <td><input type="number" id="micro-input-5" step="any" placeholder="0.00"></td>
+                                </tr>
+                                <tr>
+                                    <td>Numero de MPPT</td>
+                                    <td><input type="number" id="micro-input-6" step="any" placeholder="0.00"></td>
+                                </tr>
+                                <tr>
+                                    <td>Tension Arranque (V)</td>
+                                    <td><input type="number" id="micro-input-7" step="any" placeholder="0.00"></td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="weather-actions">
+                        <button id="pairing-submit" class="styled-btn" type="button">Emparejar</button>
+                    </div>
+                </div>
+        </div>
+
+        <div id="pairing-modal">
+            <div class="modal-content">
+                <div class="modal-header" id="pairing-modal-title">EMPAREJAMIENTO</div>
+                <div class="pairing-checklist" id="pairing-summary"></div>
+                <div class="modal-actions">
+                    <button id="pairing-retry" class="styled-btn" type="button" style="display:none; background-color: var(--earth-yellow); color: #fff;">Reintentar</button>
+                    <button id="pairing-edit" class="styled-btn" type="button" style="display:none; background-color: transparent; border: 2px solid var(--earth-yellow); color: var(--earth-yellow);">Seguir editando</button>
+                    <button id="pairing-continue" class="styled-btn" type="button" style="display:none;">Continuar</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="calc-footer">
+            V.0.0.1 (Beta) Derechos Reservados
+        </div>
+    </div>
+    <script>
+        let chartInstance = null;
+        let lastTotal = null;
+        let lastDaily = null;
+        let lastValues = null;
+        const resultsContainer = document.getElementById('results');
+        const initialImage = document.getElementById('initial-image');
+        const chartContainer = document.getElementById('chart-container');
+        const step2Content = document.getElementById('step2-content');
+        const step3Content = document.getElementById('step3-content');
+        const componentSummary = document.getElementById('component-summary');
+        const componentSummaryBody = document.getElementById('component-summary-body');
+        const summaryPrintBtn = document.getElementById('summary-print-btn');
+        const stepGuidance = document.getElementById('step-guidance');
+        const stepVideo = document.getElementById('step-video');
+        const stepImage = document.getElementById('step-image');
+        const stepLegend = document.getElementById('step-legend');
+        const stepUpload = document.getElementById('step-upload');
+        const excelFileInput = document.getElementById('excel-file');
+        const stepBackBtn = document.getElementById('step-back');
+        const stepNextBtn = document.getElementById('step-next');
+        const stepFinishBtn = document.getElementById('step-finish');
+        const sidebarTitle = document.querySelector('.step-title');
+        const excelSummary = document.getElementById('excel-summary');
+        const excelSummaryContent = document.getElementById('excel-summary-content');
+        const sidebarSummaryInfo = document.getElementById('sidebar-summary-info');
+        const excelNextBtn = document.getElementById('excel-next-btn');
+        const weatherContent = document.getElementById('weather-content');
+        const windsurfActions = document.getElementById('windsurf-actions');
+        const windsurfLink = document.getElementById('windsurf-link');
+        const windsurfTempMinInput = document.getElementById('windsurf-temp-min');
+        const windsurfTempMaxInput = document.getElementById('windsurf-temp-max');
+        const windsurfSubmitBtn = document.getElementById('windsurf-submit');
+        const windsurfFeedback = document.getElementById('windsurf-feedback');
+        const stepNav = document.getElementById('step-nav');
+        const panelInputs = {
+            pmax: document.getElementById('panel-input-1'),
+            vmpp: document.getElementById('panel-input-2'),
+            impp: document.getElementById('panel-input-3'),
+            voc: document.getElementById('panel-input-4'),
+            isc: document.getElementById('panel-input-5'),
+            tempVocCoef: document.getElementById('panel-input-6'),
+            tempPmaxCoef: document.getElementById('panel-input-7')
+        };
+        const microInputs = {
+            range: document.getElementById('micro-range-input'),
+            vmax: document.getElementById('micro-input-2'),
+            mpptRange: document.getElementById('micro-mppt-range'),
+            imax: document.getElementById('micro-input-4'),
+            iscMax: document.getElementById('micro-input-5'),
+            mpptCount: document.getElementById('micro-input-6'),
+            startVoltage: document.getElementById('micro-input-7')
+        };
+        const pairingSubmitBtn = document.getElementById('pairing-submit');
+        const pairingModal = document.getElementById('pairing-modal');
+        const pairingModalTitle = document.getElementById('pairing-modal-title');
+        const pairingSummary = document.getElementById('pairing-summary');
+        const pairingRetryBtn = document.getElementById('pairing-retry');
+        const pairingEditBtn = document.getElementById('pairing-edit');
+        const pairingContinueBtn = document.getElementById('pairing-continue');
+        let windsurfData = { min: null, max: null };
+        let windsurfFeedbackTimeout = null;
+        let lastSolarPeakHours = null;
+        let lastExcelSeriesData = null;
+        let sidebarStepIndex = 0;
+        let microRange = { min: null, max: null };
+        let microMpptRange = { min: null, max: null };
+        let lastPairingData = null;
+        let lastExcelSummary = null;
+        let lastPvPower = null;
+        const baseSidebarSteps = [
+            {
+                title: 'SELECCION DE LA ZONA DE INSTALACION (1/4)',
+                video: 'PASO_1.mp4',
+                legend: '<strong>Paso 1</strong>: A continuación use la página de la NASA para poder seleccionar el lugar de la zona de instalación de los paneles fotovoltaicos.',
+                backDisabled: true,
+                mediaType: 'video'
+            },
+            {
+                title: 'SELECCION DE LA ZONA DE INSTALACION (2/4)',
+                video: 'PASO_2.mp4',
+                legend: '<strong>Paso 2</strong>: A continuación diríjase al menú lateral izquierdo y dé clic en "Single Point". A continuación:<br><ul><li>En User Community seleccione "<strong>Renewable Energy</strong>".</li><li>En Temporal Level seleccione "<strong>Climatology</strong>".</li></ul>',
+                backDisabled: false,
+                mediaType: 'video'
+            },
+            {
+                title: 'SELECCION DE LA ZONA DE INSTALACION (3/4)',
+                video: 'PASO_3.mp4',
+                legend: '<strong>Paso 3</strong>: A continuación baje en esta lista y seleccione:<br><ul><li>En "Parameters" seleccione "<strong>Solar Irradiance for Equator Facing Tilted Surfaces (Set of Surfaces)</strong>".</li><li>En "Optional Date" seleccione el año anterior y actual. Ej. (<strong>2023→2024</strong>).</li><li>En Data "Download" seleccione el formato (CSV) y dé clic en "<strong>Submit</strong>" para descargar el archivo.</li></ul>',
+                backDisabled: false,
+                mediaType: 'video'
+            },
+            {
+                title: 'SELECCION DE LA ZONA DE INSTALACION (4/4)',
+                video: null,
+                legend: '<strong>Paso 4</strong>: A continuación sube el archivo de Excel descargado previamente y después da clic en "Finalizar".',
+                backDisabled: false,
+                mediaType: 'image',
+                requiresUpload: true,
+                isFinal: true
+            }
+        ];
+        const weatherSidebarSteps = [
+            {
+                title: 'RANGO DE TEMP. DE OPERACION',
+                video: 'PASO_A.mp4',
+                legend: 'A continuacion de click al boton "<strong>Abrir WeatherSpark</strong>" para seleccionar la locacion de la zona de instalacion. siga los pasos indicados en el video y escriba los valores minimo y maximo de temperatura en los campos correspondientes. Luego dé clic en "<strong>Submit</strong>" para guardar los valores.',
+                backDisabled: true,
+                mediaType: 'video'
+            },
+            {
+                title: 'ANÁLISIS CLIMÁTICO (2/2)',
+                video: 'PASO_1.mp4',
+                legend: '<strong>Paso 2</strong>: Activa las capas de temperatura, precipitación y radiación para validar condiciones estacionales antes de continuar.',
+                backDisabled: false,
+                mediaType: 'video',
+                isFinal: true
+            }
+        ];
+        let currentSidebarSteps = baseSidebarSteps;
+        function updateSidebarStep() {
+            const current = currentSidebarSteps[sidebarStepIndex];
+            sidebarTitle.textContent = current.title;
+            if (current.mediaType === 'video') {
+                const videoSource = stepVideo.querySelector('source');
+                videoSource.src = current.video;
+                stepVideo.style.display = 'block';
+                stepImage.style.display = 'none';
+                stepVideo.load();
+                stepVideo.play().catch(() => {});
+            } else {
+                stepVideo.pause();
+                stepVideo.style.display = 'none';
+                stepImage.style.display = 'block';
+            }
+            stepLegend.innerHTML = current.legend;
+            stepBackBtn.disabled = current.backDisabled;
+            const showFinish = !!current.isFinal;
+            stepNextBtn.style.display = showFinish ? 'none' : 'block';
+            stepFinishBtn.style.display = showFinish ? 'block' : 'none';
+            stepUpload.style.display = current.requiresUpload ? 'block' : 'none';
+            if (!current.requiresUpload) {
+                excelFileInput.value = '';
+            }
+            const isWeatherStep = currentSidebarSteps === weatherSidebarSteps && sidebarStepIndex === 0;
+            if (windsurfActions) {
+                windsurfActions.style.display = isWeatherStep ? 'flex' : 'none';
+            }
+            if (stepNav) {
+                if (currentSidebarSteps === weatherSidebarSteps) {
+                    stepNav.style.display = sidebarStepIndex === currentSidebarSteps.length - 1 ? 'flex' : (isWeatherStep ? 'none' : 'flex');
+                } else {
+                    stepNav.style.display = 'flex';
+                }
+            }
+            if (isWeatherStep) {
+                updateWeatherContent();
+            }
+        }
+        function updateWeatherContent() {
+            const dailyElement = document.getElementById('weather-daily-energy');
+            const pvElement = document.getElementById('weather-pv-power');
+            if (!dailyElement || !pvElement) return;
+
+            const dailyValue = lastDaily !== null ? Number(String(lastDaily).replace(',', '.')) : NaN;
+            if (!Number.isNaN(dailyValue)) {
+                dailyElement.textContent = dailyValue.toFixed(2);
+            } else {
+                dailyElement.textContent = 'N/D';
+            }
+
+            const solarPeakValue = lastSolarPeakHours !== null ? Number(lastSolarPeakHours) : NaN;
+            lastPvPower = null;
+            if (!Number.isNaN(dailyValue) && dailyValue > 0 && !Number.isNaN(solarPeakValue) && solarPeakValue > 0) {
+                const pvPower = 1.2 * dailyValue / (solarPeakValue * 0.77);
+                lastPvPower = pvPower;
+                pvElement.textContent = pvPower.toFixed(2);
+            } else {
+                lastPvPower = null;
+                pvElement.textContent = 'N/D';
+            }
+        }
+        stepBackBtn.addEventListener('click', function() {
+            if (sidebarStepIndex > 0) {
+                sidebarStepIndex -= 1;
+                updateSidebarStep();
+            }
+        });
+        stepNextBtn.addEventListener('click', function() {
+            if (sidebarStepIndex < currentSidebarSteps.length - 1) {
+                sidebarStepIndex += 1;
+                updateSidebarStep();
+            }
+        });
+        stepFinishBtn.addEventListener('click', function() {
+            if (currentSidebarSteps === weatherSidebarSteps) {
+                completeWeatherStep();
+                return;
+            }
+            const file = excelFileInput.files[0];
+            if (!file) {
+                alert('Por favor selecciona un archivo CSV antes de finalizar.');
+                return;
+            }
+            if (!file.name.toLowerCase().endsWith('.csv')) {
+                alert('Actualmente solo se acepta el formato CSV exportado del visor NASA.');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const csvText = event.target.result;
+                    const rows = parseCSV(csvText);
+                    const summary = extractExcelSummary(rows);
+                    if (!summary) {
+                        alert('No se pudo leer la información solicitada del archivo. Verifica el contenido.');
+                        return;
+                    }
+                    renderExcelSummary(summary);
+                    const solarPeak = summary && summary.N25 != null ? Number(String(summary.N25).replace(',', '.')) : NaN;
+                    if (!Number.isNaN(solarPeak)) {
+                        lastSolarPeakHours = solarPeak;
+                        updateWeatherContent();
+                    }
+                    lastExcelSummary = summary;
+                    lastExcelSeriesData = summary.seriesData;
+                    finalizeExcelStep();
+                    requestAnimationFrame(() => renderExcelChart(lastExcelSeriesData));
+                } catch (err) {
+                    alert('Ocurrió un error al procesar el archivo: ' + err.message);
+                }
+            };
+            reader.onerror = function() {
+                alert('No se pudo leer el archivo seleccionado.');
+            };
+            reader.readAsText(file);
+        });
+        function finalizeExcelStep() {
+            const spans = document.querySelectorAll('.progress-bar span');
+            spans.forEach((span, index) => {
+                span.classList.toggle('active', index <= 2);
+            });
+            stepGuidance.style.display = 'none';
+            stepVideo.pause();
+            stepImage.style.display = 'none';
+            stepUpload.style.display = 'none';
+            stepFinishBtn.style.display = 'none';
+            stepBackBtn.disabled = true;
+            document.getElementById('step1-form').style.display = 'none';
+            step2Content.style.display = 'none';
+            step3Content.style.display = 'none';
+            resultsContainer.style.display = 'none';
+            excelSummary.style.display = 'block';
+            sidebarTitle.textContent = 'Resumen de la Hoja Excel';
+
+            // ⬇️ CÓDIGO NUEVO DE LA TABLA ⬇️
+            const tableHTML = `
+                <h4 style="margin-bottom: -5px; color: white;">Valores extraídos del CSV:</h4>
+                <table style="width: 100%; border-collapse: collapse; margin-top: 5px; background-color: var(--cornsilk); color: var(--pakistan-green); font-size: 12px; border-radius: 5px; overflow: hidden;">
+                    <tr>
+                        <th style="border: 1px solid var(--pakistan-green); padding: 5px; text-align: left; background-color: var(--earth-yellow); color: white;">Parámetro</th>
+                        <th style="border: 1px solid var(--pakistan-green); padding: 5px; text-align: left; background-color: var(--earth-yellow); color: white;">Significado</th>
+                    </tr>
+                    <tr>
+                        <td style="border: 1px solid var(--pakistan-green); padding: 5px;">SI_TILTED_AVG_HORIZONTAL</td>
+                        <td style="border: 1px solid var(--pakistan-green); padding: 5px;">Irradiancia solar promedio sobre una superficie horizontal (inclinación 0°)</td>
+                    </tr>
+                    <tr>
+                        <td style="border: 1px solid var(--pakistan-green); padding: 5px;">SI_TILTED_AVG_LAT_MINUS15</td>
+                        <td style="border: 1px solid var(--pakistan-green); padding: 5px;">Irradiancia sobre superficie inclinada a Latitud − 15°</td>
+                    </tr>
+                    <tr>
+                        <td style="border: 1px solid var(--pakistan-green); padding: 5px;">SI_TILTED_AVG_LATITUDE</td>
+                        <td style="border: 1px solid var(--pakistan-green); padding: 5px;">Irradiancia sobre superficie inclinada igual a la latitud geográfica</td>
+                    </tr>
+                    <tr>
+                        <td style="border: 1px solid var(--pakistan-green); padding: 5px;">SI_TILTED_AVG_LAT_PLUS15</td>
+                        <td style="border: 1px solid var(--pakistan-green); padding: 5px;">Irradiancia sobre superficie inclinada a Latitud + 15°</td>
+                    </tr>
+                    <tr>
+                        <td style="border: 1px solid var(--pakistan-green); padding: 5px;">SI_TILTED_AVG_OPTIMAL</td>
+                        <td style="border: 1px solid var(--pakistan-green); padding: 5px;">Irradiancia sobre superficie con inclinación y orientación óptimas calculadas por NASA</td>
+                    </tr>
+                    <tr>
+                        <td style="border: 1px solid var(--pakistan-green); padding: 5px;">SI_TILTED_AVG_OPTIMAL_ANG</td>
+                        <td style="border: 1px solid var(--pakistan-green); padding: 5px; font-weight: bold;">Irradiancia sobre superficie con inclinación óptima pero orientación fija (generalmente sur)</td>
+                    </tr>
+                    <tr>
+                        <td style="border: 1px solid var(--pakistan-green); padding: 5px;">SI_TILTED_AVG_OPTIMAL_ANG_ORT</td>
+                        <td style="border: 1px solid var(--pakistan-green); padding: 5px;">Irradiancia sobre superficie con inclinación óptima y orientación óptima (azimuth también optimizado).</td>
+                    </tr>
+
+                </table>
+                <p style="margin-top: 10px;"><strong>Nota:</strong> En caso de querer compara el angulo de inclinacion optimizado dado por la NASA el angulo de inclinacion de la ecuacion:</p>
+                <div style="
+                    margin: 50px auto; /* Centrar horizontalmente y dar espacio */
+                    padding: 10px;
+                    text-align: center;
+                    background-color: white; /* Fondo blanco */
+                    border: 2px solid var(--pakistan-green); /* Borde negro (usando el color definido) */
+                    border-radius: 8px; /* Bordes redondeados */
+                    font-size: 1.2em; /* Letra un poco más grande */
+                    color: var(--pakistan-green); /* Color del texto */
+                    max-width: 90%; /* Limita el ancho dentro de la barra lateral */
+                    box-sizing: border-box;
+                ">
+                <em style="font-weight: bold;">&beta; = 3.7 + (0.69 &times; Lat)</em>
+                </div>
+                <p style="margin-top: -25px;">Ingrese a continuacion en la Casilla, el valor de la latitud geografica de la ubicacion de su instalacion solar y de click en Calcular.</p>
+
+                <div style="
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin: 15px auto;
+            padding: 10px;
+            background-color: var(--cornsilk); /* Fondo para destacar la sección */
+            border-radius: 8px;
+            border: 1px solid var(--earth-yellow);
+            ">
+            <label for="latitud-input" style="font-weight: bold; color: var(--pakistan-green);">Latitud Geográfica (Lat):</label>
+            <div style="display: flex; gap: 5px; align-items: center;">
+            <input type="number" id="latitud-input" placeholder="Ej: 19.4" style="
+            flex-grow: 1; 
+            padding: 8px; 
+            border: 1px solid #ccc; 
+            border-radius: 4px;
+            ">
+            <button id="calcular-beta-btn" class="styled-btn" style="
+            background-color: var(--tigers-eye);
+            color: white;
+            padding: 8px 15px;
+            border: none;
+            cursor: pointer;
+            ">Calcular</button>
+            </div>
+
+            <label for="resultado-beta" style="font-weight: bold; color: var(--pakistan-green);">Inclinación $(\beta)$ Manual:</label>
+            <input type="text" id="resultado-beta" readonly style="
+            padding: 8px; 
+            background-color: #eee; 
+            border: 1px solid #ccc; 
+            border-radius: 4px; 
+            font-weight: bold;
+            color: var(--pakistan-green);
+            ">
+            </div>
+            `;
+            
+            sidebarSummaryInfo.innerHTML = tableHTML;
+            // ⬆️ FIN DEL CÓDIGO NUEVO DE LA TABLA ⬆️
+
+            sidebarSummaryInfo.style.display = 'block';
+        }
+        excelNextBtn.addEventListener('click', function() {
+            const spans = document.querySelectorAll('.progress-bar span');
+            spans.forEach((span, index) => {
+                span.classList.toggle('active', index <= 3);
+            });
+            excelSummary.style.display = 'none';
+            sidebarSummaryInfo.style.display = 'none';
+            sidebarSummaryInfo.innerHTML = '';
+            weatherContent.style.display = 'flex';
+            currentSidebarSteps = weatherSidebarSteps;
+            sidebarStepIndex = 0;
+            updateSidebarStep();
+            stepGuidance.style.display = 'block';
+            stepFinishBtn.style.display = 'block';
+            stepNextBtn.style.display = 'none';
+            stepUpload.style.display = 'none';
+            updateWeatherContent();
+        });
+        function showWindsurfFeedback(message, type = 'success') {
+            if (!windsurfFeedback) return;
+            windsurfFeedback.textContent = message;
+            windsurfFeedback.style.display = 'inline-block';
+            windsurfFeedback.style.color = type === 'success' ? '#4CAF50' : '#FF6B6B';
+            if (windsurfFeedbackTimeout) clearTimeout(windsurfFeedbackTimeout);
+            windsurfFeedbackTimeout = setTimeout(() => {
+                windsurfFeedback.style.display = 'none';
+            }, 2200);
+        }
+        if (windsurfLink) {
+            windsurfLink.addEventListener('click', () => {
+                window.open('https://es.weatherspark.com/map?', '_blank', 'noopener');
+            });
+        }
+        if (windsurfSubmitBtn) {
+            windsurfSubmitBtn.addEventListener('click', () => {
+                const minValue = windsurfTempMinInput.value;
+                const maxValue = windsurfTempMaxInput.value;
+                if (minValue === '' || maxValue === '') {
+                    showWindsurfFeedback('Ingresa ambos valores antes de guardar.', 'error');
+                    return;
+                }
+                windsurfData = {
+                    min: Number(minValue),
+                    max: Number(maxValue)
+                };
+                showWindsurfFeedback('Datos guardados exitosamente.');
+            });
+        }
+        function attachRangeParser(inputElement, setter) {
+            if (!inputElement) return;
+            inputElement.addEventListener('blur', () => {
+                inputElement.classList.remove('input-error');
+                const raw = inputElement.value.trim();
+                if (!raw) {
+                    setter({ min: null, max: null });
+                    return;
+                }
+                const parts = raw.split('-').map(part => part.trim()).filter(Boolean);
+                if (parts.length !== 2) {
+                    inputElement.classList.add('input-error');
+                    setter({ min: null, max: null });
+                    return;
+                }
+                const [minStr, maxStr] = parts;
+                const minVal = Number(minStr.replace(',', '.'));
+                const maxVal = Number(maxStr.replace(',', '.'));
+                if (Number.isNaN(minVal) || Number.isNaN(maxVal)) {
+                    inputElement.classList.add('input-error');
+                    setter({ min: null, max: null });
+                    return;
+                }
+                setter({ min: minVal, max: maxVal });
+            });
+        }
+        const microRangeInput = document.getElementById('micro-range-input');
+        const microMpptRangeInput = document.getElementById('micro-mppt-range');
+        attachRangeParser(microRangeInput, value => { microRange = value; });
+        attachRangeParser(microMpptRangeInput, value => { microMpptRange = value; });
+        function parseNumericInput(input) {
+            if (!input) return null;
+            const raw = input.value.trim();
+            if (!raw) return null;
+            const value = Number(raw.replace(',', '.'));
+            return Number.isFinite(value) ? value : null;
+        }
+        function parseRangeValue(input) {
+            if (!input) return null;
+            const raw = input.value.trim();
+            if (!raw) return null;
+            const parts = raw.split('-').map(part => part.trim()).filter(Boolean);
+            if (parts.length !== 2) return null;
+            const min = Number(parts[0].replace(',', '.'));
+            const max = Number(parts[1].replace(',', '.'));
+            if (!Number.isFinite(min) || !Number.isFinite(max)) return null;
+            return { min, max };
+        }
+        function toggleInputError(input, hasError) {
+            if (!input) return;
+            input.classList.toggle('input-error', !!hasError);
+        }
+        function formatNumber(value, decimals = 2) {
+            return Number(value).toFixed(decimals);
+        }
+        function parseMaybeNumber(value) {
+            if (value === null || value === undefined) return null;
+            if (typeof value === 'number') {
+                return Number.isFinite(value) ? value : null;
+            }
+            const normalized = String(value).replace(',', '.');
+            const parsed = Number(normalized);
+            return Number.isFinite(parsed) ? parsed : null;
+        }
+        function formatDisplay(value, { unit = '', decimals = 2, fallback = 'N/D' } = {}) {
+            if (value === null || value === undefined || value === '') return fallback;
+            if (typeof value === 'number') {
+                if (!Number.isFinite(value)) return fallback;
+                const formatted = decimals !== null ? Number(value).toFixed(decimals) : String(value);
+                return unit ? `${formatted} ${unit}`.trim() : formatted;
+            }
+            const str = String(value).trim();
+            if (!str) return fallback;
+            return unit ? `${str} ${unit}`.trim() : str;
+        }
+        function formatRange(min, max, { unit = '', decimals = 2, fallback = 'N/D' } = {}) {
+            if (!Number.isFinite(min) || !Number.isFinite(max)) return fallback;
+            const minStr = decimals !== null ? Number(min).toFixed(decimals) : String(min);
+            const maxStr = decimals !== null ? Number(max).toFixed(decimals) : String(max);
+            const suffix = unit ? ` ${unit}` : '';
+            return `${minStr}${suffix} - ${maxStr}${suffix}`;
+        }
+        function validatePairingData() {
+            let isValid = true;
+            const panelValues = {};
+            Object.entries(panelInputs).forEach(([key, input]) => {
+                const value = parseNumericInput(input);
+                toggleInputError(input, value === null);
+                if (value === null) isValid = false;
+                panelValues[key] = value;
+            });
+            const microValues = {};
+            ['vmax', 'imax', 'iscMax', 'mpptCount', 'startVoltage'].forEach(key => {
+                const input = microInputs[key];
+                const value = parseNumericInput(input);
+                toggleInputError(input, value === null);
+                if (value === null) isValid = false;
+                microValues[key] = value;
+            });
+            const powerRange = parseRangeValue(microInputs.range);
+            const mpptRangeValue = parseRangeValue(microInputs.mpptRange);
+            toggleInputError(microInputs.range, !powerRange);
+            toggleInputError(microInputs.mpptRange, !mpptRangeValue);
+            if (!powerRange || !mpptRangeValue) isValid = false;
+            microRange = powerRange || { min: null, max: null };
+            microMpptRange = mpptRangeValue || { min: null, max: null };
+            if (!isValid) {
+                alert('Por favor completa todos los campos numéricos y rangos antes de emparejar.');
+                return null;
+            }
+            return { panel: panelValues, micro: microValues };
+        }
+        function closePairingModal() {
+            if (!pairingModal) return;
+            pairingModal.style.display = 'none';
+            pairingModal.classList.remove('success', 'fail');
+        }
+        function showPairingResult(result) {
+            if (!pairingModal) return;
+            const { panel, micro } = result;
+            const panelIsc = panel.isc;
+            const calculatedIscMax = panelIsc * 1.2;
+            const microIscMax = micro.iscMax;
+            const passesIsc = calculatedIscMax < microIscMax;
+            const iscEquation = `<div><strong>Isc_max</strong> = Isc_panel × 1.2 = (${formatNumber(panelIsc)} A) × 1.2 = ${formatNumber(calculatedIscMax)} A</div>`;
+            const inequality = `<div class="pairing-inequality ${passesIsc ? 'pass' : 'fail'}">Isc_max &lt; Isc_max.Micro &rarr; ${formatNumber(calculatedIscMax)} A ${passesIsc ? '&lt;' : '&ge;'} ${formatNumber(microIscMax)} A</div>`;
+            const tempMin = windsurfData.min;
+            const diffTemp = tempMin - 25;
+            const tempVocCoef = panel.tempVocCoef;
+            const percentIncrement = diffTemp * tempVocCoef;
+            const panelVoc = panel.voc;
+            const vocMax = (1 + (percentIncrement / 100)) * panelVoc;
+            const microVmax = micro.vmax;
+            const passesVoc = vocMax < microVmax;
+            const maxTemp = windsurfData.max;
+            const diffTempMax = 30 + maxTemp - 25;
+            const tempPmaxCoef = panel.tempPmaxCoef;
+            const percentDecrease = diffTempMax * tempPmaxCoef;
+            const panelVmpp = panel.vmpp;
+            const vmpMin = (1 + (percentDecrease / 100)) * panelVmpp;
+            const mpptRangeValues = microMpptRange;
+            const mpptMin = mpptRangeValues && Number.isFinite(mpptRangeValues.min) ? mpptRangeValues.min : null;
+            const mpptMax = mpptRangeValues && Number.isFinite(mpptRangeValues.max) ? mpptRangeValues.max : null;
+            const passesMppt = mpptMin !== null && mpptMax !== null && mpptMin < vmpMin && vmpMin < mpptMax;
+            const powerRangeValues = microRange;
+            const powerMin = powerRangeValues && Number.isFinite(powerRangeValues.min) ? powerRangeValues.min : null;
+            const powerMax = powerRangeValues && Number.isFinite(powerRangeValues.max) ? powerRangeValues.max : null;
+            const panelPmax = panel.pmax;
+            const passesPmax = powerMin !== null && powerMax !== null && powerMin < panelPmax && panelPmax < powerMax;
+            const iscItem = `
+                <div class="pairing-item">
+                    <span class="status-icon">${passesIsc ? '✅' : '❌'}</span>
+                    <div>
+                        <strong>Comprobación de MÁXIMA CORRIENTE DE CORTO CIRCUITO (ISC):</strong>
+                        <div class="pairing-equation">
+                            ${iscEquation}
+                            ${inequality}
+                        </div>
+                    </div>
+                </div>
+            `;
+            const vocEquation = `
+                <div><strong>Fase 1:</strong> &Delta;Temp = Temp.min - 25&nbsp;&deg;C = (${formatNumber(tempMin)}&nbsp;&deg;C) - 25&nbsp;&deg;C = ${formatNumber(diffTemp)}&nbsp;&deg;C</div>
+                <div><strong>Fase 2:</strong> %Incremento = &Delta;Temp × Coef.Temp.Voc = (${formatNumber(diffTemp)}&nbsp;&deg;C) × (${formatNumber(tempVocCoef)}%/&deg;C) = ${formatNumber(percentIncrement)}%</div>
+                <div><strong>Fase 3:</strong> VOC_max = (1 + (%Incremento/100)) × Voc.Panel = (1 + (${formatNumber(percentIncrement)}/100)) × ${formatNumber(panelVoc)}&nbsp;V = ${formatNumber(vocMax)}&nbsp;V</div>
+                <div class="pairing-inequality ${passesVoc ? 'pass' : 'fail'}"><strong>Fase 4:</strong> VOC_max &lt; Max Input V &rarr; ${formatNumber(vocMax)}&nbsp;V ${passesVoc ? '&lt;' : '&ge;'} ${formatNumber(microVmax)}&nbsp;V</div>
+            `;
+            const vocItem = `
+                <div class="pairing-item">
+                    <span class="status-icon">${passesVoc ? '✅' : '❌'}</span>
+                    <div>
+                        <strong>Comprobación de MÁXIMO VOLTAJE DE CIRCUITO ABIERTO (VOC):</strong>
+                        <div class="pairing-equation">
+                            ${vocEquation}
+                        </div>
+                    </div>
+                </div>
+            `;
+            const mpptEquation = `
+                <div><strong>Fase 1:</strong> &Delta;Temp<sub>max</sub> = 30&nbsp;&deg;C + Temp.max - 25&nbsp;&deg;C = 30&nbsp;&deg;C + (${formatNumber(maxTemp)}&nbsp;&deg;C) - 25&nbsp;&deg;C = ${formatNumber(diffTempMax)}&nbsp;&deg;C</div>
+                <div><strong>Fase 2:</strong> %Decremento = &Delta;Temp<sub>max</sub> × Coef.Temp.Pmax = (${formatNumber(diffTempMax)}&nbsp;&deg;C) × (${formatNumber(tempPmaxCoef)}%/&deg;C) = ${formatNumber(percentDecrease)}%</div>
+                <div><strong>Fase 3:</strong> VMP<sub>min</sub> = (1 + (%Decremento/100)) × VMP.Panel = (1 + (${formatNumber(percentDecrease)}/100)) × ${formatNumber(panelVmpp)}&nbsp;V = ${formatNumber(vmpMin)}&nbsp;V</div>
+                <div class="pairing-inequality ${passesMppt ? 'pass' : 'fail'}"><strong>Fase 4:</strong> Rango MPPT&nbsp;min &lt; VMP<sub>min</sub> &lt; Rango MPPT&nbsp;max &rarr; ${formatNumber(mpptMin)}&nbsp;V &lt; ${formatNumber(vmpMin)}&nbsp;V &lt; ${formatNumber(mpptMax)}&nbsp;V</div>
+            `;
+            const mpptItem = `
+                <div class="pairing-item">
+                    <span class="status-icon">${passesMppt ? '✅' : '❌'}</span>
+                    <div>
+                        <strong>Comprobación de MÍNIMA TENSIÓN EN MPPT (EFICIENCIA):</strong>
+                        <div class="pairing-equation">
+                            ${mpptEquation}
+                        </div>
+                    </div>
+                </div>
+            `;
+            const pmaxEquation = `
+                <div class="pairing-inequality ${passesPmax ? 'pass' : 'fail'}"><strong>Fase 1:</strong> Rango Potencia&nbsp;min &lt; Pmax.Panel &lt; Rango Potencia&nbsp;max &rarr; ${formatNumber(powerMin)}&nbsp;W &lt; ${formatNumber(panelPmax)}&nbsp;W &lt; ${formatNumber(powerMax)}&nbsp;W</div>
+            `;
+            const pmaxItem = `
+                <div class="pairing-item">
+                    <span class="status-icon">${passesPmax ? '✅' : '❌'}</span>
+                    <div>
+                        <strong>Comprobación de RANGO DE POTENCIA MÁXIMA ADMISIBLE (PMAX):</strong>
+                        <div class="pairing-equation">
+                            ${pmaxEquation}
+                        </div>
+                    </div>
+                </div>
+            `;
+            pairingSummary.innerHTML = iscItem + vocItem + mpptItem + pmaxItem;
+            const success = passesIsc && passesVoc && passesMppt && passesPmax;
+            if (success) {
+                lastPairingData = {
+                    panel: { ...panel },
+                    micro: { ...micro },
+                    microRange: powerMin !== null && powerMax !== null ? { min: powerMin, max: powerMax } : null,
+                    microMpptRange: mpptMin !== null && mpptMax !== null ? { min: mpptMin, max: mpptMax } : null,
+                    windsurf: { ...windsurfData },
+                    calculations: {
+                        calculatedIscMax,
+                        microIscMax,
+                        diffTemp,
+                        percentIncrement,
+                        vocMax,
+                        microVmax,
+                        diffTempMax,
+                        percentDecrease,
+                        vmpMin,
+                        mpptMin,
+                        mpptMax,
+                        powerMin,
+                        powerMax,
+                        panelPmax,
+                        passesIsc,
+                        passesVoc,
+                        passesMppt,
+                        passesPmax,
+                        success
+                    }
+                };
+            } else {
+                lastPairingData = null;
+            }
+            pairingModalTitle.textContent = success ? 'EMPAREJAMIENTO EXITOSO' : 'EMPAREJAMIENTO FALLIDO';
+            pairingModal.classList.remove('success', 'fail');
+            pairingModal.classList.add(success ? 'success' : 'fail');
+            pairingModal.style.display = 'flex';
+            pairingRetryBtn.style.display = success ? 'none' : 'inline-flex';
+            if (pairingEditBtn) {
+                pairingEditBtn.style.display = success ? 'inline-flex' : 'none';
+            }
+            pairingContinueBtn.style.display = success ? 'inline-flex' : 'none';
+        }
+        if (pairingSubmitBtn) {
+            pairingSubmitBtn.addEventListener('click', () => {
+                if (windsurfData.min === null || windsurfData.max === null) {
+                    alert('Guarda primero el rango de temperaturas desde el botón "Submit" del menú lateral.');
+                    return;
+                }
+                const values = validatePairingData();
+                if (!values) return;
+                showPairingResult(values);
+            });
+        }
+        if (pairingRetryBtn) {
+            pairingRetryBtn.addEventListener('click', () => {
+                closePairingModal();
+            });
+        }
+        if (pairingEditBtn) {
+            pairingEditBtn.addEventListener('click', () => {
+                closePairingModal();
+            });
+        }
+        if (pairingContinueBtn) {
+            pairingContinueBtn.addEventListener('click', () => {
+                closePairingModal();
+                if (stepFinishBtn && stepFinishBtn.style.display !== 'none') {
+                    stepFinishBtn.click();
+                } else {
+                    completeWeatherStep();
+                }
+            });
+        }
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && pairingModal && pairingModal.style.display === 'flex') {
+                closePairingModal();
+            }
+        });
+        function renderComponentSummary() {
+            if (!componentSummary || !componentSummaryBody) return;
+            componentSummaryBody.innerHTML = '';
+            if (!lastPairingData) {
+                componentSummary.style.display = 'none';
+                return;
+            }
+            const rows = [];
+            const addRow = (label, value) => {
+                if (!label) return;
+                rows.push({ label, value });
+            };
+            if (Array.isArray(lastValues) && lastValues.length) {
+                lastValues.forEach((value, index) => {
+                    if (Number.isFinite(value)) {
+                        addRow(`Consumo bimestre ${index + 1}`, formatDisplay(value, { unit: 'kWh' }));
+                    }
+                });
+            }
+            const totalNumber = parseMaybeNumber(lastTotal);
+            if (totalNumber !== null) addRow('Consumo total anual ajustado', formatDisplay(totalNumber, { unit: 'kWh' }));
+            const dailyNumber = parseMaybeNumber(lastDaily);
+            if (dailyNumber !== null) addRow('Promedio diario de consumo', formatDisplay(dailyNumber, { unit: 'kWh' }));
+            const subsidyCheck = document.getElementById('subsidy-check');
+            if (subsidyCheck && subsidyCheck.checked) {
+                const subsidyValue = parseMaybeNumber(document.getElementById('subsidy-input')?.value);
+                if (subsidyValue !== null) addRow('Subsidio aplicado', formatDisplay(subsidyValue, { unit: 'kWh' }));
+            }
+            const pvPowerNumber = parseMaybeNumber(lastPvPower);
+            if (pvPowerNumber !== null) addRow('Potencia fotovoltaica estimada', formatDisplay(pvPowerNumber, { unit: 'kW' }));
+            if (lastPairingData.windsurf) {
+                const { min, max } = lastPairingData.windsurf;
+                const minParsed = parseMaybeNumber(min);
+                const maxParsed = parseMaybeNumber(max);
+                if (minParsed !== null) addRow('Temperatura mínima de operación', formatDisplay(minParsed, { unit: '°C' }));
+                if (maxParsed !== null) addRow('Temperatura máxima de operación', formatDisplay(maxParsed, { unit: '°C' }));
+            }
+            if (lastExcelSummary) {
+                const n24Number = parseMaybeNumber(lastExcelSummary.N24);
+                if (n24Number !== null) addRow('Irradiancia solar vertical (N24)', formatDisplay(n24Number, { unit: 'kWh/m²' }));
+                else if (lastExcelSummary.N24) addRow('Irradiancia solar vertical (N24)', formatDisplay(lastExcelSummary.N24, { decimals: null }));
+                const n25Number = parseMaybeNumber(lastExcelSummary.N25);
+                if (n25Number !== null) addRow('Horas solares pico (N25)', formatDisplay(n25Number, { unit: 'h' }));
+                const n26Number = parseMaybeNumber(lastExcelSummary.N26);
+                if (n26Number !== null) addRow('Ángulo óptimo de inclinación (N26)', formatDisplay(n26Number, { unit: '°' }));
+                if (lastExcelSummary.A4) addRow('Parámetros de locación (A4)', formatDisplay(lastExcelSummary.A4, { decimals: null }));
+            }
+            const panelLabels = {
+                pmax: { label: 'Potencia máxima del panel (Pmax)', unit: 'W' },
+                vmpp: { label: 'Tensión a máxima potencia (Vmpp)', unit: 'V' },
+                impp: { label: 'Corriente a máxima potencia (Impp)', unit: 'A' },
+                voc: { label: 'Tensión de circuito abierto (Voc)', unit: 'V' },
+                isc: { label: 'Corriente de corto circuito (Isc)', unit: 'A' },
+                tempVocCoef: { label: 'Coeficiente Temp. Voc', unit: '%/°C' },
+                tempPmaxCoef: { label: 'Coeficiente Temp. Pmax', unit: '%/°C' }
+            };
+            Object.entries(panelLabels).forEach(([key, meta]) => {
+                const value = lastPairingData.panel?.[key];
+                if (value !== undefined && value !== null) addRow(meta.label, formatDisplay(value, { unit: meta.unit }));
+            });
+            const microLabels = {
+                vmax: { label: 'Entrada tensión máxima del micro inversor', unit: 'V' },
+                imax: { label: 'Entrada corriente máxima del micro inversor', unit: 'A' },
+                iscMax: { label: 'Corriente de corto circuito máxima admitida', unit: 'A' },
+                mpptCount: { label: 'Número de MPPT', unit: '', decimals: 0 },
+                startVoltage: { label: 'Tensión de arranque', unit: 'V' }
+            };
+            Object.entries(microLabels).forEach(([key, meta]) => {
+                const value = lastPairingData.micro?.[key];
+                if (value !== undefined && value !== null) {
+                    addRow(meta.label, formatDisplay(value, { unit: meta.unit, decimals: meta.decimals ?? 2 }));
+                }
+            });
+            if (lastPairingData.microRange) {
+                const { min, max } = lastPairingData.microRange;
+                addRow('Rango de potencia común de emparejamiento', formatRange(min, max, { unit: 'W' }));
+            }
+            if (lastPairingData.microMpptRange) {
+                const { min, max } = lastPairingData.microMpptRange;
+                addRow('Rango de voltaje MPPT', formatRange(min, max, { unit: 'V' }));
+            }
+            const calc = lastPairingData.calculations || {};
+            if (calc.calculatedIscMax !== undefined) addRow('Isc_max calculado', formatDisplay(calc.calculatedIscMax, { unit: 'A' }));
+            if (calc.microIscMax !== undefined) addRow('Límite de cortocircuito del micro inversor', formatDisplay(calc.microIscMax, { unit: 'A' }));
+            if (calc.vocMax !== undefined) addRow('Voc_max calculado', formatDisplay(calc.vocMax, { unit: 'V' }));
+            if (calc.microVmax !== undefined) addRow('Tensión máxima admitida por el micro inversor', formatDisplay(calc.microVmax, { unit: 'V' }));
+            if (calc.vmpMin !== undefined) addRow('VMP mínimo calculado', formatDisplay(calc.vmpMin, { unit: 'V' }));
+            if (calc.percentIncrement !== undefined) addRow('% Incremento Voc', formatDisplay(calc.percentIncrement, { unit: '%' }));
+            if (calc.percentDecrease !== undefined) addRow('% Decremento Pmax', formatDisplay(calc.percentDecrease, { unit: '%' }));
+            if (calc.diffTemp !== undefined) addRow('ΔTemp (mínima)', formatDisplay(calc.diffTemp, { unit: '°C' }));
+            if (calc.diffTempMax !== undefined) addRow('ΔTemp máxima', formatDisplay(calc.diffTempMax, { unit: '°C' }));
+            if (calc.mpptMin !== undefined && calc.mpptMax !== undefined && calc.vmpMin !== undefined) {
+                const mpptMinDisplay = formatDisplay(calc.mpptMin, { unit: 'V' });
+                const vmpDisplay = formatDisplay(calc.vmpMin, { unit: 'V' });
+                const mpptMaxDisplay = formatDisplay(calc.mpptMax, { unit: 'V' });
+                if (![mpptMinDisplay, vmpDisplay, mpptMaxDisplay].includes('N/D')) {
+                    addRow('Comparación MPPT', `${mpptMinDisplay} < ${vmpDisplay} < ${mpptMaxDisplay}`);
+                }
+            }
+            if (calc.panelPmax !== undefined && calc.powerMin !== undefined && calc.powerMax !== undefined) {
+                const powerMinDisplay = formatDisplay(calc.powerMin, { unit: 'W' });
+                const panelPmaxDisplay = formatDisplay(calc.panelPmax, { unit: 'W' });
+                const powerMaxDisplay = formatDisplay(calc.powerMax, { unit: 'W' });
+                if (![powerMinDisplay, panelPmaxDisplay, powerMaxDisplay].includes('N/D')) {
+                    addRow('Comparación de potencia', `${powerMinDisplay} < ${panelPmaxDisplay} < ${powerMaxDisplay}`);
+                }
+            }
+            addRow('Resultado global del emparejamiento', calc.success ? 'EMPAREJAMIENTO EXITOSO' : 'EMPAREJAMIENTO FALLIDO');
+            if (!rows.length) {
+                componentSummaryBody.innerHTML = '<tr><td colspan="2" style="text-align:center; padding: 20px;">No hay datos disponibles.</td></tr>';
+            } else {
+                componentSummaryBody.innerHTML = rows.map(row => `<tr><td>${row.label}</td><td>${row.value}</td></tr>`).join('');
+            }
+            componentSummary.style.display = 'flex';
+        }
+        function completeWeatherStep() {
+            const spans = document.querySelectorAll('.progress-bar span');
+            spans.forEach((span, index) => {
+                span.classList.toggle('active', index <= 4);
+            });
+            stepVideo.pause();
+            stepVideo.style.display = 'none';
+            stepImage.style.display = 'none';
+            stepBackBtn.disabled = false;
+            stepNextBtn.style.display = 'none';
+            stepFinishBtn.style.display = 'none';
+            sidebarSummaryInfo.style.display = 'none';
+            sidebarSummaryInfo.innerHTML = '';
+            weatherContent.style.display = 'none';
+            resultsContainer.style.display = 'none';
+            initialImage.style.display = 'none';
+            chartContainer.style.display = 'none';
+            excelSummary.style.display = 'none';
+            step2Content.style.display = 'none';
+            step3Content.style.display = 'none';
+
+            sidebarTitle.textContent = 'RESUMEN Y DESCARGA DE RESULTADOS';
+            stepGuidance.style.display = 'block';
+            stepLegend.innerHTML = '<strong>Paso 5:</strong> Revisa la tabla resumen con los datos calculados y utiliza el botón "Imprimir" para conservar un registro.';
+            if (windsurfActions) {
+                windsurfActions.style.display = 'none';
+            }
+            stepVideo.style.display = 'none';
+            stepImage.style.display = 'none';
+            stepNav.style.display = 'flex';
+            stepBackBtn.disabled = false;
+            currentSidebarSteps = [];
+            sidebarStepIndex = 0;
+            renderComponentSummary();
+        }
+        document.getElementById('start-btn').addEventListener('click', function() {
+            document.getElementById('home-view').style.display = 'none';
+            document.getElementById('calc-view').style.display = 'block';
+            // Show initial image and next button
+
+            // Mostrar la vista del cálculo
+            document.getElementById('home-view').style.display = 'none';
+            document.getElementById('calc-view').style.display = 'block';
+
+            // Mostrar el contenedor de resultados con la imagen inicial
+            resultsContainer.style.display = 'block';
+            initialImage.style.display = 'block';
+            chartContainer.style.display = 'none';
+            step2Content.style.display = 'none';
+            step3Content.style.display = 'none';
+            stepGuidance.style.display = 'none';
+            stepImage.style.display = 'none';
+            stepUpload.style.display = 'none';
+            excelSummary.style.display = 'none';
+            sidebarSummaryInfo.style.display = 'none';
+            sidebarSummaryInfo.innerHTML = '';
+            weatherContent.style.display = 'none';
+            sidebarTitle.textContent = 'DIMENSIONAMIENTO DE LA ENERGIA DIARIA REQUERIDA A SUPLIR';
+            sidebarStepIndex = 0;
+            currentSidebarSteps = baseSidebarSteps;
+
+        });
+        document.getElementById('home-link').addEventListener('click', function() {
+            document.getElementById('calc-view').style.display = 'none';
+            document.getElementById('home-view').style.display = 'block';
+            document.getElementById('sidebar').classList.remove('open');
+        });
+        document.getElementById('hamburger').addEventListener('click', function() {
+            document.getElementById('sidebar').classList.toggle('open');
+        });
+        document.getElementById('subsidy-check').addEventListener('change', function() {
+            document.getElementById('subsidy-input').disabled = !this.checked;
+        });
+        function enableEnterFocusChain(ids, finalId = null) {
+            ids.forEach((id, index) => {
+                const element = document.getElementById(id);
+                if (!element) {
+                    return;
+                }
+                element.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        let nextElement = null;
+                        for (let nextIndex = index + 1; nextIndex < ids.length; nextIndex++) {
+                            const candidate = document.getElementById(ids[nextIndex]);
+                            if (candidate && !candidate.disabled) {
+                                nextElement = candidate;
+                                break;
+                            }
+                        }
+                        if (nextElement) {
+                            nextElement.focus();
+                            if (typeof nextElement.select === 'function') {
+                                nextElement.select();
+                            }
+                        } else if (finalId) {
+                            const finalElement = document.getElementById(finalId);
+                            if (finalElement) {
+                                finalElement.focus();
+                            }
+                        }
+                    }
+                });
+            });
+        }
+
+        // Focus next input on Enter for step 1
+        enableEnterFocusChain(['b1','b2','b3','b4','b5','b6']);
+
+        // Focus next input on Enter for pairing tables (panel -> micro -> botón Emparejar)
+        enableEnterFocusChain([
+            'panel-input-1',
+            'panel-input-2',
+            'panel-input-3',
+            'panel-input-4',
+            'panel-input-5',
+            'panel-input-6',
+            'panel-input-7',
+            'micro-range-input',
+            'micro-input-2',
+            'micro-mppt-range',
+            'micro-input-4',
+            'micro-input-5',
+            'micro-input-6',
+            'micro-input-7'
+        ], 'pairing-submit');
+        if (summaryPrintBtn) {
+            summaryPrintBtn.addEventListener('click', () => {
+                window.print();
+            });
+        }
+        document.getElementById('generate').addEventListener('click', function() {
+            const inputs = ['b1','b2','b3','b4','b5','b6'].map(id => document.getElementById(id).value);
+            if (inputs.some(v => !v)) {
+                alert('Por favor, complete todos los campos.');
+                return;
+            }
+            document.getElementById('loading').style.display = 'flex';
+            resultsContainer.style.display = 'none'; // Hide previous results
+            step2Content.style.display = 'none';
+            step3Content.style.display = 'none';
+            stepGuidance.style.display = 'none';
+
+            setTimeout(() => {
+                const values = inputs.map(Number);
+                let total = values.reduce((a,b)=>a+b,0);
+                const subsidy = document.getElementById('subsidy-check').checked ? Number(document.getElementById('subsidy-input').value) || 0 : 0;
+                total -= subsidy;
+                const daily = (total / 365).toFixed(2);
+                document.getElementById('loading').style.display = 'none';
+                
+                // 🔧 Agregar esto:
+                resultsContainer.style.display = 'block';
+
+                // 👉 Asegura que solo se muestra el contenedor correcto
+                initialImage.style.display = 'none';
+                chartContainer.style.display = 'block';
+
+                document.getElementById('total-annual').textContent = total;
+                document.getElementById('daily-average').textContent = daily;
+
+                lastTotal = total;
+                lastDaily = daily;
+                lastValues = values;
+
+                updateWeatherContent();
+
+                const ctx = document.getElementById('chart').getContext('2d');
+                if (chartInstance) chartInstance.destroy();
+                chartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Bimestre 1', 'Bimestre 2', 'Bimestre 3', 'Bimestre 4', 'Bimestre 5', 'Bimestre 6'],
+                        datasets: [{
+                            label: 'Consumo (Kwh)',
+                            data: values,
+                            backgroundColor: [
+                                'rgba(255, 165, 0, 0.7)',
+                                'rgba(255, 140, 0, 0.7)',
+                                'rgba(255, 180, 50, 0.7)',
+                                'rgba(255, 200, 100, 0.7)',
+                                'rgba(255, 160, 60, 0.7)',
+                                'rgba(255, 170, 30, 0.7)'
+                            ]
+                        }]
+                    }
+                });
+            }, 2000);
+
+        });
+
+function calcularBeta() {
+            const latitudInput = document.getElementById('latitud-input');
+            const resultadoBeta = document.getElementById('resultado-beta');
+            
+            const latitud = parseFloat(latitudInput.value);
+
+            // Validar que el valor es un número
+            if (isNaN(latitud) || latitud === null || latitud === "") {
+                resultadoBeta.value = 'Ingrese una latitud válida.';
+                return;
+            }
+
+            // Aplicar la fórmula: β = 3.7 + (0.69 * Lat)
+            const beta = 3.7 + (0.69 * latitud);
+
+            // Mostrar el resultado redondeado a dos decimales
+            resultadoBeta.value = beta.toFixed(2) + '°';
+        }
+
+        // ----------------------------------------------------
+        // AGREGAR LISTENER GLOBAL PARA EL BOTÓN (Donde tienes el document.addEventListener('click', ...))
+        // ----------------------------------------------------
+        
+        // Busca el manejador de eventos document.addEventListener('click', function(e) { ... });
+        // E inserta el siguiente if (e.target.id === 'calcular-beta-btn') {}
+        
+        /* EJEMPLO DE INSERCIÓN DENTRO DEL BLOQUE CLICK PRINCIPAL */
+        /*
+        document.addEventListener('click', function(e) {
+            // ... otros botones
+            
+            if (e.target.id === 'calcular-beta-btn') {
+                calcularBeta();
+            }
+            
+            // ... otros botones
+        });
+        */
+
+
+
+        // Event delegation for dynamic buttons
+        document.addEventListener('click', function(e) {
+            if (e.target.id === 'next-btn' || e.target.id === 'next-btn-chart') {
+                // Ir al paso 2
+                const spans = document.querySelectorAll('.progress-bar span');
+                spans[0].classList.remove('active');
+                spans[1].classList.add('active');
+
+                currentSidebarSteps = baseSidebarSteps;
+                sidebarStepIndex = 0;
+                updateSidebarStep();
+                stepGuidance.style.display = 'block';
+                stepBackBtn.disabled = true;
+                document.getElementById('step1-form').style.display = 'none';
+                resultsContainer.style.display = 'none';
+                step3Content.style.display = 'none';
+                step2Content.style.display = 'block';
+            }
+
+            if (e.target.id === 'calcular-beta-btn') {
+                calcularBeta();
+                return; // Detener la propagación
+            }
+
+            if (e.target.id === 'back-btn') {
+                // Go back to Step 1
+                const spans = document.querySelectorAll('.progress-bar span');
+                spans[1].classList.remove('active');
+                spans[0].classList.add('active');
+                sidebarTitle.textContent = 'DIMENSIONAMIENTO DE LA ENERGIA DIARIA REQUERIDA A SUPLIR';
+                document.getElementById('step1-form').style.display = 'block';
+                step2Content.style.display = 'none';
+                step3Content.style.display = 'none';
+                stepGuidance.style.display = 'none';
+                currentSidebarSteps = baseSidebarSteps;
+                sidebarStepIndex = 0;
+                if (lastTotal) {
+                    resultsContainer.style.display = 'block';
+                    initialImage.style.display = 'none';
+                    chartContainer.style.display = 'block';
+                    document.getElementById('total-annual').textContent = lastTotal;
+                    document.getElementById('daily-average').textContent = lastDaily;
+                    if (!chartInstance && lastValues) {
+                        const ctx = document.getElementById('chart').getContext('2d');
+                        chartInstance = new Chart(ctx, {
+                            type: 'bar',
+                            data: {
+                                labels: ['Bimestre 1', 'Bimestre 2', 'Bimestre 3', 'Bimestre 4', 'Bimestre 5', 'Bimestre 6'],
+                                datasets: [{
+                                    label: 'Consumo (Kwh)',
+                                    data: lastValues,
+                                    backgroundColor: [
+                                        'rgba(255, 165, 0, 0.7)',
+                                        'rgba(255, 140, 0, 0.7)',
+                                        'rgba(255, 180, 50, 0.7)',
+                                        'rgba(255, 200, 100, 0.7)',
+                                        'rgba(255, 160, 60, 0.7)',
+                                        'rgba(255, 170, 30, 0.7)'
+                                    ]
+                                }]
+                            }
+                        });
+                    }
+                } else {
+                    resultsContainer.style.display = 'block';
+                    initialImage.style.display = 'block';
+                    chartContainer.style.display = 'none';
+                }
+            }
+            if (e.target.id === 'next2-btn') {
+                const spans = document.querySelectorAll('.progress-bar span');
+                spans[1].classList.remove('active');
+                spans[2].classList.add('active');
+
+                sidebarTitle.textContent = 'DEFINICIÓN DEL SIGUIENTE PASO';
+                step2Content.style.display = 'none';
+                resultsContainer.style.display = 'none';
+                step3Content.style.display = 'block';
+                stepGuidance.style.display = 'none';
+            }
+
+            if (e.target.id === 'back2-btn') {
+                // Go back to Step 2
+                const spans = document.querySelectorAll('.progress-bar span');
+                spans[2].classList.remove('active');
+                spans[1].classList.add('active');
+                currentSidebarSteps = baseSidebarSteps;
+                sidebarStepIndex = 0;
+                updateSidebarStep();
+                sidebarTitle.textContent = 'SELECCION DE LA ZONA DE INSTALACION (1/4)';
+                step3Content.style.display = 'none';
+                step2Content.style.display = 'block';
+                stepGuidance.style.display = 'block';
+                stepBackBtn.disabled = true;
+            }
+        });
+
+        function parseCSV(text) {
+            const rows = [];
+            let currentRow = [];
+            let currentValue = '';
+            let insideQuotes = false;
+            for (let i = 0; i < text.length; i++) {
+                const char = text[i];
+                if (char === '"') {
+                    if (insideQuotes && text[i + 1] === '"') {
+                        currentValue += '"';
+                        i++;
+                    } else {
+                        insideQuotes = !insideQuotes;
+                    }
+                } else if (char === ',' && !insideQuotes) {
+                    currentRow.push(currentValue.trim());
+                    currentValue = '';
+                } else if ((char === '\n' || char === '\r') && !insideQuotes) {
+                    if (currentValue !== '' || currentRow.length) {
+                        currentRow.push(currentValue.trim());
+                        rows.push(currentRow);
+                        currentRow = [];
+                        currentValue = '';
+                    }
+                } else {
+                    currentValue += char;
+                }
+            }
+            if (currentValue !== '' || currentRow.length) {
+                currentRow.push(currentValue.trim());
+                rows.push(currentRow);
+            }
+            return rows;
+        }
+
+        function extractExcelSummary(rows) {
+            if (!Array.isArray(rows) || !rows.length) return null;
+            function columnLetterToIndex(letter) {
+                let index = 0;
+                const upper = letter.toUpperCase();
+                for (let i = 0; i < upper.length; i++) {
+                    index = index * 26 + (upper.charCodeAt(i) - 64);
+                }
+                return index - 1;
+            }
+            function getCell(letter, rowNumber) {
+                const colIndex = columnLetterToIndex(letter);
+                const rowIndex = rowNumber - 1;
+                const row = rows[rowIndex];
+                if (!row || colIndex < 0 || colIndex >= row.length) return null;
+                const value = row[colIndex];
+                return value === undefined ? null : value;
+            }
+            function getRange(letterStart, letterEnd, rowNumber) {
+                const startIndex = columnLetterToIndex(letterStart);
+                const endIndex = columnLetterToIndex(letterEnd);
+                const rowIndex = rowNumber - 1;
+                const row = rows[rowIndex];
+                if (!row) return [];
+                const values = [];
+                for (let i = startIndex; i <= endIndex; i++) {
+                    const value = row[i];
+                    values.push(value ? Number(value) : null);
+                }
+                return values;
+            }
+            const summary = {
+                N24: getCell('N', 24),
+                N25: getCell('N', 25),
+                N26: getCell('N', 26),
+                A4: getCell('A', 4),
+                seriesData: {
+                    horizontal: getRange('B', 'M', 20),
+                    latMinus15: getRange('B', 'M', 21),
+                    latitude: getRange('B', 'M', 22),
+                    latPlus15: getRange('B', 'M', 23),
+                    optimal: getRange('B', 'M', 25)
+                }
+            };
+            const hasSummaryValues = [summary.N24, summary.N25, summary.N26, summary.A4].some(val => val !== null);
+            if (!hasSummaryValues) {
+                return null;
+            }
+            return summary;
+        }
+
+        function renderExcelSummary(summary) {
+            const entries = [
+                { cell: 'N24', label: 'Irradiancia Solar Vertical', value: summary.N24 ?? 'N/D' },
+                { cell: 'N25', label: 'Horas Solares Pico', value: summary.N25 ?? 'N/D' },
+                { cell: 'N26', label: 'Angulo Optimo de Inclinacion', value: summary.N26 ?? 'N/D' },
+                { cell: 'A4', label: 'Parametros de Locacion', value: summary.A4 ?? 'N/D' }
+            ];
+            let html = '<table style="margin: 0 auto; border-collapse: collapse;">';
+            html += '<tr><th style="border: 1px solid #ccc; padding: 8px;">Celda</th><th style="border: 1px solid #ccc; padding: 8px;">Descripción</th><th style="border: 1px solid #ccc; padding: 8px;">Valor</th></tr>';
+            entries.forEach(item => {
+                html += `<tr><td style="border: 1px solid #ccc; padding: 8px;">${item.cell}</td><td style="border: 1px solid #ccc; padding: 8px;">${item.label}</td><td style="border: 1px solid #ccc; padding: 8px; font-weight: bold;">${item.value}</td></tr>`;
+            });
+            html += '</table>';
+            excelSummaryContent.innerHTML = html;
+        }
+
+        let excelChartInstance = null;
+        function renderExcelChart(seriesData) {
+            if (!seriesData) return;
+            const ctx = document.getElementById('excel-line-chart').getContext('2d');
+            if (excelChartInstance) {
+                excelChartInstance.destroy();
+            }
+            ctx.canvas.width = 900;
+            ctx.canvas.height = 450;
+            ctx.canvas.style.width = '100%';
+            ctx.canvas.style.height = '450px';
+            const monthLabels = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+            excelChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: monthLabels,
+                    datasets: [
+                        {
+                            label: 'AVG HORIZONTAL',
+                            data: seriesData.horizontal,
+                            borderColor: '#FF8C00',
+                            backgroundColor: 'rgba(255, 140, 0, 0.2)',
+                            tension: 0.3
+                        },
+                        {
+                            label: 'AVG LAT MINUS 15',
+                            data: seriesData.latMinus15,
+                            borderColor: '#1E90FF',
+                            backgroundColor: 'rgba(30, 144, 255, 0.2)',
+                            tension: 0.3
+                        },
+                        {
+                            label: 'AVG LATITUDE',
+                            data: seriesData.latitude,
+                            borderColor: '#32CD32',
+                            backgroundColor: 'rgba(50, 205, 50, 0.2)',
+                            tension: 0.3
+                        },
+                        {
+                            label: 'AVG LAT PLUS 15',
+                            data: seriesData.latPlus15,
+                            borderColor: '#8A2BE2',
+                            backgroundColor: 'rgba(138, 43, 226, 0.2)',
+                            tension: 0.3
+                        },
+                        {
+                            label: 'AVG OPTIMAL',
+                            data: seriesData.optimal,
+                            borderColor: '#FF4500',
+                            backgroundColor: 'rgba(255, 69, 0, 0.2)',
+                            borderDash: [5, 3],
+                            tension: 0.3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: false,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Meses'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Magnitud adimensional'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
